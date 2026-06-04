@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>語学学習ダッシュボード</title>
+<style>
+:root {
+  --bg: #0d0d14;
+  --card: #16161f;
+  --card2: #1c1c2a;
+  --border: rgba(255,255,255,0.07);
+  --text: #f0f0f8;
+  --dim: rgba(240,240,248,0.5);
+  --dim2: rgba(240,240,248,0.3);
+  --kr: #9b59b6;
+  --zh: #e74c3c;
+  --es: #e67e22;
+  --green: #27ae60;
+  --gold: #f1c40f;
+  --radius: 14px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* HEADER */
+.top-bar {
+  background: rgba(22,22,31,0.95); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px; display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { font-size: 20px; font-weight: 900; background: linear-gradient(135deg,#9b59b6,#e74c3c,#e67e22); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.top-bar-sub { font-size: 12px; color: var(--dim); flex: 1; }
+.refresh-btn { background: rgba(255,255,255,0.07); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 12px; color: var(--dim); cursor: pointer; transition: all 0.2s; }
+.refresh-btn:hover { background: rgba(255,255,255,0.12); color: var(--text); }
+
+.container { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+
+/* OVERALL STATS */
+.overall-section { margin-bottom: 28px; }
+.section-title { font-size: 13px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+.overall-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.stat-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; text-align: center; }
+.stat-box-val { font-size: 26px; font-weight: 900; color: var(--gold); margin-bottom: 2px; }
+.stat-box-label { font-size: 11px; color: var(--dim); }
+
+/* OVERALL LEVEL */
+.level-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 10px; display: flex; align-items: center; gap: 16px; }
+.level-badge { font-size: 32px; }
+.level-info { flex: 1; }
+.level-title { font-size: 18px; font-weight: 900; margin-bottom: 2px; }
+.level-sub { font-size: 12px; color: var(--dim); }
+.level-bar-wrap { margin-top: 8px; }
+.level-bar-track { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+.level-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+
+/* LANGUAGE CARDS */
+.lang-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 28px; }
+.lang-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.lang-card-header { padding: 14px 16px 12px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
+.lang-flag { font-size: 28px; }
+.lang-header-info { flex: 1; }
+.lang-name { font-size: 17px; font-weight: 700; }
+.lang-level-badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 20px; padding: 2px 10px; margin-top: 2px; }
+.lang-score { text-align: right; }
+.lang-score-val { font-size: 22px; font-weight: 900; }
+.lang-score-label { font-size: 10px; color: var(--dim); }
+.lang-launch-btn { display: inline-block; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; color: white; text-decoration: none; cursor: pointer; border: none; transition: opacity 0.2s; }
+.lang-launch-btn:hover { opacity: 0.85; }
+.lang-card-body { padding: 14px 16px; }
+
+/* Progress */
+.progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.progress-label { font-size: 12px; color: var(--dim); width: 70px; flex-shrink: 0; }
+.progress-track { flex: 1; height: 6px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+.progress-val { font-size: 12px; color: var(--dim2); width: 36px; text-align: right; flex-shrink: 0; }
+
+/* Locations */
+.loc-section { margin-top: 12px; }
+.loc-section-title { font-size: 11px; color: var(--dim); margin-bottom: 8px; font-weight: 700; }
+.loc-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.loc-chip { font-size: 11px; border-radius: 20px; padding: 3px 10px; border: 1px solid; }
+.loc-chip.done { background: rgba(39,174,96,0.12); border-color: rgba(39,174,96,0.3); color: #2ecc71; }
+.loc-chip.next { background: rgba(241,196,15,0.08); border-color: rgba(241,196,15,0.25); color: var(--gold); }
+.loc-chip.locked { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--dim2); }
+
+/* TASKS / 課題 */
+.tasks-section { margin-bottom: 28px; }
+.tasks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.task-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.task-card-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.task-list { list-style: none; }
+.task-item { font-size: 12px; color: var(--dim); padding: 6px 0; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 6px; line-height: 1.5; }
+.task-item:last-child { border-bottom: none; }
+.task-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+
+/* MEMO */
+.memo-section { margin-bottom: 28px; }
+.memo-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.memo-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.memo-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.memo-save-btn { background: rgba(39,174,96,0.15); border: 1px solid rgba(39,174,96,0.3); border-radius: 8px; padding: 4px 12px; font-size: 11px; color: #2ecc71; cursor: pointer; }
+.memo-textarea { width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--text); resize: vertical; min-height: 80px; font-family: inherit; line-height: 1.6; outline: none; }
+.memo-textarea:focus { border-color: rgba(255,255,255,0.15); }
+.memo-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.memo-tag { font-size: 11px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; color: var(--dim); cursor: pointer; }
+.memo-tag:hover { background: rgba(255,255,255,0.1); }
+
+/* BADGES */
+.badges-section { margin-bottom: 28px; }
+.badges-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.badge-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; }
+.badge-item.earned { border-color: rgba(241,196,15,0.3); background: rgba(241,196,15,0.05); }
+.badge-item.locked { opacity: 0.4; }
+.badge-icon { font-size: 20px; }
+.badge-info { }
+.badge-name { font-size: 12px; font-weight: 700; }
+.badge-desc { font-size: 10px; color: var(--dim); }
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  .overall-grid { grid-template-columns: repeat(2, 1fr); }
+  .tasks-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="logo">🌍 語学ダッシュボード</div>
+  <div class="top-bar-sub">Language Learning CRM</div>
+  <button class="refresh-btn" onclick="init()">↻ 更新</button>
+</div>
+
+<div class="container">
+
+  <!-- OVERALL -->
+  <div class="overall-section">
+    <div class="section-title">📊 総合ステータス</div>
+    <div class="level-card" id="level-card">
+      <div class="level-badge" id="overall-badge">🌱</div>
+      <div class="level-info">
+        <div class="level-title" id="overall-level">読み込み中...</div>
+        <div class="level-sub" id="overall-sub"></div>
+        <div class="level-bar-wrap">
+          <div class="level-bar-track"><div class="level-bar-fill" id="overall-bar" style="width:0%;background:linear-gradient(90deg,#9b59b6,#e74c3c,#e67e22)"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="overall-grid">
+      <div class="stat-box"><div class="stat-box-val" id="stat-total-score">0</div><div class="stat-box-label">累計スコア</div></div>
+      <div class="stat-box"><div class="stat-box-val" id="stat-locations">0/30</div><div class="stat-box-label">制覇観光地</div></div>
+      <div class="stat-box"><div class="stat-box-val" id="stat-languages">0</div><div class="stat-box-label">学習言語数</div></div>
+      <div class="stat-box"><div class="stat-box-val" id="stat-pop">0</div><div class="stat-box-label">総人気度</div></div>
+    </div>
+  </div>
+
+  <!-- LANGUAGE CARDS -->
+  <div class="section-title">🗺️ 言語別進捗</div>
+  <div class="lang-grid" id="lang-grid"></div>
+
+  <!-- TASKS -->
+  <div class="tasks-section">
+    <div class="section-title">📋 課題・ネクストアクション</div>
+    <div class="tasks-grid">
+      <div class="task-card">
+        <div class="task-card-title">🎯 次にやること</div>
+        <ul class="task-list" id="next-tasks"></ul>
+      </div>
+      <div class="task-card">
+        <div class="task-card-title">✅ できたこと</div>
+        <ul class="task-list" id="done-tasks"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- BADGES -->
+  <div class="badges-section">
+    <div class="section-title">🏅 実績バッジ</div>
+    <div class="badges-grid" id="badges-grid"></div>
+  </div>
+
+  <!-- MEMO -->
+  <div class="memo-section">
+    <div class="section-title">📝 学習メモ・目標</div>
+    <div class="memo-card">
+      <div class="memo-header">
+        <div class="memo-title">📝 メモ</div>
+        <button class="memo-save-btn" onclick="saveMemo()">保存</button>
+      </div>
+      <textarea class="memo-textarea" id="memo-area" placeholder="学習の目標、覚えたフレーズ、気づきなどを自由に書こう..."></textarea>
+      <div class="memo-tags">
+        <span class="memo-tag" onclick="addTag('📅 今週の目標：')">📅 今週の目標</span>
+        <span class="memo-tag" onclick="addTag('💡 覚えたこと：')">💡 覚えたこと</span>
+        <span class="memo-tag" onclick="addTag('❓ わからないこと：')">❓ わからないこと</span>
+        <span class="memo-tag" onclick="addTag('🎯 次の目標：')">🎯 次の目標</span>
+        <span class="memo-tag" onclick="addTag('🔁 復習したい：')">🔁 復習したい</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== DATA DEFINITIONS =====
+const GAMES = [
+  {
+    key: 'korea_tour_save_v1',
+    name: '韓国語',
+    nameEn: '한국어',
+    flag: '🇰🇷',
+    color: '#9b59b6',
+    url: 'https://tro19okd97.github.io/korea-tour-gam/',
+    popLevels: [
+      {min:0,label:'新人アイドル'},{min:30,label:'ルーキー'},{min:80,label:'新星'},
+      {min:160,label:'人気アイドル'},{min:300,label:'伝説のアイドル'},
+    ],
+    locations: [
+      {id:'gyeongbok',name:'景福宮'},{id:'myeongdong',name:'明洞'},
+      {id:'hanriver',name:'漢江公園'},{id:'busan',name:'釜山・海雲台'},
+      {id:'jeju',name:'済州島'},{id:'insadong',name:'仁寺洞'},
+      {id:'hongdae',name:'弘大'},{id:'gyeongju',name:'慶州'},
+      {id:'jeonju',name:'全州韓屋村'},{id:'dmz',name:'DMZ・板門店'},
+    ],
+  },
+  {
+    key: 'china_tour_save_v1',
+    name: '中国語',
+    nameEn: '中文',
+    flag: '🇨🇳',
+    color: '#e74c3c',
+    url: 'https://tro19okd97.github.io/chinese-vocabulary-test/',
+    popLevels: [
+      {min:0,label:'初心者'},{min:30,label:'旅行者'},{min:80,label:'中国語好き'},
+      {min:160,label:'中国通'},{min:300,label:'伝説のガイド'},
+    ],
+    locations: [
+      {id:'beijing_gugong',name:'北京・故宮'},{id:'beijing_changcheng',name:'万里の長城'},
+      {id:'shanghai_bund',name:'上海・外灘'},{id:'shanghai_yuyuan',name:'上海・豫園'},
+      {id:'chengdu',name:'成都・パンダ基地'},{id:'xian',name:'西安・兵馬俑'},
+      {id:'guilin',name:'桂林・漓江'},{id:'hangzhou',name:'杭州・西湖'},
+      {id:'chongqing',name:'重慶・火鍋'},{id:'jiuzhaigou',name:'九寨溝'},
+    ],
+  },
+  {
+    key: 'spain_tour_save_v1',
+    name: 'スペイン語',
+    nameEn: 'Español',
+    flag: '🇪🇸',
+    color: '#e67e22',
+    url: 'https://tro19okd97.github.io/spanish-vocabulary-test/',
+    popLevels: [
+      {min:0,label:'初心者'},{min:30,label:'旅行者'},{min:80,label:'スペイン語好き'},
+      {min:160,label:'フラメンコの星'},{min:300,label:'伝説のガイド'},
+    ],
+    locations: [
+      {id:'madrid',name:'マドリード'},{id:'barcelona',name:'バルセロナ'},
+      {id:'sevilla',name:'セビリア'},{id:'mexico',name:'メキシコシティ'},
+      {id:'peru',name:'マチュピチュ'},{id:'argentina',name:'ブエノスアイレス'},
+      {id:'granada',name:'グラナダ'},{id:'cuba',name:'ハバナ'},
+      {id:'colombia',name:'カルタヘナ'},{id:'patagonia',name:'パタゴニア'},
+    ],
+  },
+];
+
+const OVERALL_LEVELS = [
+  {min:0,   badge:'🌱', label:'語学の芽吹き',      color:'#aaa'},
+  {min:100, badge:'📖', label:'旅する学習者',       color:'#4fc3f7'},
+  {min:300, badge:'🗺️', label:'多言語トラベラー',   color:'#81c784'},
+  {min:600, badge:'⭐', label:'語学スター',          color:'#f0c040'},
+  {min:1000,badge:'🏆', label:'ワールドマスター',    color:'#ff80ab'},
+  {min:2000,badge:'👑', label:'語学の伝説',          color:'#e74c3c'},
+];
+
+function getOverallLevel(score) {
+  let lv = OVERALL_LEVELS[0];
+  for (const l of OVERALL_LEVELS) { if (score >= l.min) lv = l; }
+  return lv;
+}
+function getOverallProgress(score) {
+  const idx = OVERALL_LEVELS.findIndex(l => score < l.min);
+  if (idx <= 0) return idx === 0 ? 0 : 100;
+  const prev = OVERALL_LEVELS[idx-1], next = OVERALL_LEVELS[idx];
+  return Math.round(((score - prev.min) / (next.min - prev.min)) * 100);
+}
+
+function loadGameData(game) {
+  try {
+    const raw = localStorage.getItem(game.key);
+    if (!raw) return { totalScore: 0, completedLocations: [], popularity: 0 };
+    return JSON.parse(raw);
+  } catch(e) { return { totalScore: 0, completedLocations: [], popularity: 0 }; }
+}
+
+function getPopLabel(levels, pop) {
+  let lv = levels[0];
+  for (const l of levels) { if (pop >= l.min) lv = l; }
+  return lv.label;
+}
+
+// ===== RENDER =====
+function init() {
+  const allData = GAMES.map(g => ({ game: g, data: loadGameData(g) }));
+  const totalScore = allData.reduce((s, d) => s + d.data.totalScore, 0);
+  const totalLocs = allData.reduce((s, d) => s + d.data.completedLocations.length, 0);
+  const totalPop = allData.reduce((s, d) => s + d.data.popularity, 0);
+  const activeLangs = allData.filter(d => d.data.totalScore > 0).length;
+
+  // Overall level
+  const olv = getOverallLevel(totalScore);
+  const opct = getOverallProgress(totalScore);
+  const nextLvl = OVERALL_LEVELS.find(l => totalScore < l.min);
+  document.getElementById('overall-badge').textContent = olv.badge;
+  document.getElementById('overall-level').textContent = olv.label;
+  document.getElementById('overall-sub').textContent = nextLvl
+    ? `次のレベル「${nextLvl.label}」まで ${nextLvl.min - totalScore}pt`
+    : '最高レベル達成！¡Felicidades！';
+  document.getElementById('overall-bar').style.width = opct + '%';
+
+  // Stats
+  document.getElementById('stat-total-score').textContent = totalScore.toLocaleString();
+  document.getElementById('stat-locations').textContent = `${totalLocs}/30`;
+  document.getElementById('stat-languages').textContent = activeLangs;
+  document.getElementById('stat-pop').textContent = totalPop.toLocaleString();
+
+  // Language cards
+  renderLangCards(allData);
+
+  // Tasks
+  renderTasks(allData);
+
+  // Badges
+  renderBadges(allData, totalScore, totalLocs);
+
+  // Memo
+  const savedMemo = localStorage.getItem('lang_dashboard_memo') || '';
+  document.getElementById('memo-area').value = savedMemo;
+}
+
+function renderLangCards(allData) {
+  const grid = document.getElementById('lang-grid');
+  grid.innerHTML = '';
+  allData.forEach(({ game, data }) => {
+    const completed = data.completedLocations || [];
+    const total = game.locations.length;
+    const pct = Math.round((completed.length / total) * 100);
+    const popLabel = getPopLabel(game.popLevels, data.popularity);
+
+    const card = document.createElement('div');
+    card.className = 'lang-card';
+
+    // Header
+    const header = document.createElement('div');
+    header.className = 'lang-card-header';
+    header.innerHTML = `
+      <div class="lang-flag">${game.flag}</div>
+      <div class="lang-header-info">
+        <div class="lang-name">${game.name} <span style="font-size:13px;color:var(--dim);font-weight:400">${game.nameEn}</span></div>
+        <span class="lang-level-badge" style="background:${game.color}22;color:${game.color};border:1px solid ${game.color}44">${popLabel}</span>
+      </div>
+      <div class="lang-score">
+        <div class="lang-score-val" style="color:${game.color}">${data.totalScore.toLocaleString()}</div>
+        <div class="lang-score-label">スコア</div>
+      </div>`;
+    card.appendChild(header);
+
+    // Body
+    const body = document.createElement('div');
+    body.className = 'lang-card-body';
+
+    // Progress bars
+    body.innerHTML = `
+      <div class="progress-row">
+        <div class="progress-label">観光地制覇</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${game.color}"></div></div>
+        <div class="progress-val">${completed.length}/${total}</div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-label">人気度</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${Math.min(data.popularity/3,100)}%;background:linear-gradient(90deg,${game.color},#f1c40f)"></div></div>
+        <div class="progress-val">${data.popularity}pt</div>
+      </div>`;
+
+    // Locations
+    const locSection = document.createElement('div');
+    locSection.className = 'loc-section';
+
+    const doneChips = game.locations.filter(l => completed.includes(l.id))
+      .map(l => `<span class="loc-chip done">✅ ${l.name}</span>`).join('');
+
+    // Next unlockable
+    const nextIdx = game.locations.findIndex(l => !completed.includes(l.id));
+    const nextChip = nextIdx >= 0
+      ? `<span class="loc-chip next">▶ ${game.locations[nextIdx].name}</span>` : '';
+
+    const lockedChips = game.locations.slice(nextIdx + 1)
+      .filter(l => !completed.includes(l.id))
+      .map(l => `<span class="loc-chip locked">🔒 ${l.name}</span>`).join('');
+
+    locSection.innerHTML = `
+      <div class="loc-section-title">観光地ステータス</div>
+      <div class="loc-chips">${doneChips}${nextChip}${lockedChips}</div>`;
+    body.appendChild(locSection);
+
+    // Launch button
+    const launch = document.createElement('div');
+    launch.style.marginTop = '12px';
+    launch.innerHTML = `<a href="${game.url}" target="_blank" class="lang-launch-btn" style="background:${game.color}">${game.flag} ${game.name}を開く →</a>`;
+    body.appendChild(launch);
+
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+}
+
+function renderTasks(allData) {
+  const nextList = document.getElementById('next-tasks');
+  const doneList = document.getElementById('done-tasks');
+  nextList.innerHTML = '';
+  doneList.innerHTML = '';
+
+  const nextItems = [];
+  const doneItems = [];
+
+  allData.forEach(({ game, data }) => {
+    const completed = data.completedLocations || [];
+
+    // Next action
+    const nextIdx = game.locations.findIndex(l => !completed.includes(l.id));
+    if (nextIdx >= 0) {
+      nextItems.push({ color: game.color, text: `${game.flag} ${game.name}：「${game.locations[nextIdx].name}」に挑戦する` });
+    } else {
+      nextItems.push({ color: '#27ae60', text: `${game.flag} ${game.name}：全制覇！特訓モードで腕試し💪` });
+    }
+
+    if (data.popularity < 30) {
+      nextItems.push({ color: game.color, text: `${game.flag} ドリルで人気度を30ptに上げる（現在${data.popularity}pt）` });
+    }
+
+    // Done items
+    completed.forEach(id => {
+      const loc = game.locations.find(l => l.id === id);
+      if (loc) doneItems.push({ color: game.color, text: `${game.flag} ${game.name}「${loc.name}」をクリア` });
+    });
+  });
+
+  if (nextItems.length === 0) {
+    nextList.innerHTML = '<li class="task-item"><span class="task-dot" style="background:#f1c40f"></span>全ゲームクリア！次の言語に挑戦しよう🌟</li>';
+  }
+  nextItems.slice(0, 6).forEach(item => {
+    const li = document.createElement('li');
+    li.className = 'task-item';
+    li.innerHTML = `<span class="task-dot" style="background:${item.color}"></span>${item.text}`;
+    nextList.appendChild(li);
+  });
+
+  if (doneItems.length === 0) {
+    doneList.innerHTML = '<li class="task-item" style="color:var(--dim2)">まだ実績がありません。最初のゲームを始めよう！</li>';
+  }
+  doneItems.slice(-8).reverse().forEach(item => {
+    const li = document.createElement('li');
+    li.className = 'task-item';
+    li.innerHTML = `<span class="task-dot" style="background:${item.color}"></span>${item.text}`;
+    doneList.appendChild(li);
+  });
+}
+
+function renderBadges(allData, totalScore, totalLocs) {
+  const grid = document.getElementById('badges-grid');
+  const allCompleted = allData.map(d => d.data.completedLocations?.length || 0);
+
+  const badges = [
+    { icon:'🌱', name:'語学スタート', desc:'最初のゲームを始めた', earned: totalScore > 0 },
+    { icon:'🇰🇷', name:'韓国語入門', desc:'景福宮をクリア', earned: (allData[0].data.completedLocations||[]).includes('gyeongbok') },
+    { icon:'🇨🇳', name:'中国語入門', desc:'故宮をクリア', earned: (allData[1].data.completedLocations||[]).includes('beijing_gugong') },
+    { icon:'🇪🇸', name:'スペイン語入門', desc:'プラド美術館をクリア', earned: (allData[2].data.completedLocations||[]).includes('madrid') },
+    { icon:'🗺️', name:'トラベラー', desc:'合計5か所制覇', earned: totalLocs >= 5 },
+    { icon:'⭐', name:'マルチリンガル', desc:'3言語すべてを開始', earned: allData.every(d => d.data.totalScore > 0) },
+    { icon:'💯', name:'スコア100', desc:'合計スコア100pt', earned: totalScore >= 100 },
+    { icon:'🔥', name:'スコア500', desc:'合計スコア500pt', earned: totalScore >= 500 },
+    { icon:'💃', name:'フラメンコマスター', desc:'スペイン語5か所制覇', earned: allCompleted[2] >= 5 },
+    { icon:'🐼', name:'中国通', desc:'中国語5か所制覇', earned: allCompleted[1] >= 5 },
+    { icon:'🎤', name:'K-POPスター', desc:'韓国語5か所制覇', earned: allCompleted[0] >= 5 },
+    { icon:'👑', name:'語学の王者', desc:'全30か所制覇', earned: totalLocs >= 30 },
+  ];
+
+  grid.innerHTML = '';
+  badges.forEach(b => {
+    const el = document.createElement('div');
+    el.className = `badge-item ${b.earned ? 'earned' : 'locked'}`;
+    el.innerHTML = `<div class="badge-icon">${b.icon}</div><div class="badge-info"><div class="badge-name">${b.name}</div><div class="badge-desc">${b.desc}</div></div>`;
+    grid.appendChild(el);
+  });
+}
+
+function saveMemo() {
+  const memo = document.getElementById('memo-area').value;
+  localStorage.setItem('lang_dashboard_memo', memo);
+  const btn = document.querySelector('.memo-save-btn');
+  btn.textContent = '✅ 保存済み';
+  setTimeout(() => { btn.textContent = '保存'; }, 2000);
+}
+
+function addTag(tag) {
+  const area = document.getElementById('memo-area');
+  const val = area.value;
+  area.value = val + (val && !val.endsWith('\n') ? '\n' : '') + tag;
+  area.focus();
+}
+
+// Init
+init();
+</script>
+</body>
+</html>
